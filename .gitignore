@@ -1,8 +1,22 @@
+# Virtual environment
 .venv
-figures
-results
-my_scripts
-__pycache__
+
+# Generated outputs
+figures/
+results/
+
+# Personal scripts
+my_scripts/
 dev_*.py
-input_data/.DS_Store
+
+# Credentials (NEVER commit!)
+.env
+
+# Cache and OS files
+__pycache__/
+*.pyc
 .DS_Store
+input_data/.DS_Store
+
+# Extracted documents
+Met-report-01-2026.txt

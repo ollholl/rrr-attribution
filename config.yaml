@@ -1,0 +1,57 @@
+# Configuration for RRR climate attribution analysis
+# See README.md for usage instructions
+
+application:
+  name: RRR-Attribution
+  url: https://github.com/ollholl/rrr-attribution
+
+# Station configuration
+station:
+  id: "SN18700"  # Oslo Blindern (example). Use find_station.py to search for stations.
+  organisation: "MetNo"  # FMI (Finnish) or MetNo (Norwegian)
+  frost_client_id: ""  # Leave empty to read FROST_CLIENT_ID from .env file
+
+# Data settings (MET Norway only)
+data:
+  homogenised: True  # Use homogenised temperature series (recommended)
+  allow_missing_in_annual: False  # Allow 11/12 months when calculating annual mean
+
+# Analysis parameters
+analysis:
+  target_mon: 17  # 1-12 = month, 13-16 = season (DJF/MAM/JJA/SON), 17 = annual mean
+  y_target: 2025  # Target year for attribution
+  y_climate: 2050  # Future climate year
+  y_preind: 1900  # Pre-industrial reference year
+  pwarm: True  # True = probability of warmer temps, False = colder
+  ssp: "ssp370"  # Scenario: ssp119, ssp126, ssp245, ssp370, ssp585
+
+# General settings
+general_settings:
+  y1base: 1850  # First year of baseline period
+  y2base: 2025  # Last year of baseline period
+  valmin: -40.0  # Min temperature for distribution (°C)
+  valmax: 40.0  # Max temperature for distribution (°C)
+  nbins: 1601  # Number of bins for distribution
+  n_bts: 10  # Bootstrap iterations (use 1000 for publication quality)
+  input_path: "./"  # Path to input data
+  figurePath: "./figures/"  # Output path for figures
+  output_path: "./results/"  # Output path for CSV results
+  save_results: True
+  add_station_name_to_filename: True
+
+# Plot customization
+plotting:
+  colors:
+    preind: "#1D7D36"
+    target: "#0090a8"
+    future: "#BF7AA8"
+    target_hist: "#badee4"
+    textbox: "#e9e9e9"
+    target_magnitude: "#0b455e"
+    obs: "black"
+    pseudo_obs: "#0090a8"
+    pseudo_obs_uncertainty: "#badee4"
+    boxplot_median: "#3D3359"
+    boxplot_face: "#7974AF"
+    boxplot_edge: "black"
+  textbox_in_dist_plot: True

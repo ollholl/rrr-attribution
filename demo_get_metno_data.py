@@ -1,9 +1,30 @@
 # %%
+import os
+from pathlib import Path
+
 import subroutines
 
 # %%
+def _load_dotenv(dotenv_path: Path) -> None:
+    if not dotenv_path.exists():
+        return
+
+    for raw_line in dotenv_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        os.environ.setdefault(key, value)
+
+
+# %%
 metnosid = "SN18700"  # Oslo-Blindern
-frost_client_id = ""  # add your personal client id here
+_load_dotenv(Path(__file__).with_name(".env"))
+frost_client_id = os.environ.get("FROST_CLIENT_ID", "").strip()
+if not frost_client_id:
+    raise RuntimeError("Set FROST_CLIENT_ID in .env or the environment before running this demo.")
 
 # %%
 data = subroutines.read_monthly_temps_from_frost(metnosid, frost_client_id, homogenised=True)

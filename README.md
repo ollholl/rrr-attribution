@@ -1,78 +1,110 @@
-# cmip6-attribution
-This repository contains Python software to calculate probability distributions of monthly, seasonal and annual mean temperature in a changing climate. The program modifies the temperature time series from observations, using 
-(1) time series of global mean temperature and 
-(2) cmip6-based coefficients for the changes in the local mean temperature and temperature variance normalized by the global mean temperature.
+# RRR Climate Attribution
 
-The method is documented in Rantanen et al. (2024): A method for estimating the effect of climate change on monthly mean temperatures: September 2023 and other recent record-warm months in Helsinki, Finland. Atmospheric Science Letters, 25(6), e1216. https://doi.org/10.1002/asl.1216
+Climate attribution analysis for Norwegian weather stations using the RRR method (Räisänen-Ruokolainen-Rantanen).
 
-## Preparing the input data
+This tool calculates probability distributions of monthly, seasonal, and annual mean temperatures in a changing climate, allowing you to attribute observed temperatures to human-caused climate change.
 
-1. Calculation of the covariate (11-year global mean temperature) and CMIP6-based regression coefficients
+## Method
 
-Run ```calculate_coeffs.py```. You need to define the scenario and the input / output paths in the script. 
+The RRR method modifies observed temperature time series using:
+1. Time series of global mean temperature (HadCRUT5)
+2. CMIP6-based coefficients for local temperature changes normalized by global warming
 
-## Run the main script
+**Reference**: Rantanen et al. (2024): *A method for estimating the effect of climate change on monthly mean temperatures*. Atmospheric Science Letters, 25(6), e1216. https://doi.org/10.1002/asl.1216
 
-In the Python script ```distribution_generator.py``` following parameters are defined:
+## Quick Start
 
-```fmisid```
+### 1. Install dependencies
 
-This is the FMISID of the station. Based on this ID, the program reads monthly mean temperatures for the station. Currently, all FMI weather stations in Finland are available. Note: this works only within FMI internal network. If you are not in FMI internal network, you need replace the reading of station data by reading it locally from your device. 
+```bash
+pip install -r requirements.txt
+```
 
-```target_mon```
+### 2. Get Frost API credentials
 
-Target month (1-12) / season (13-16) / annual mean (17) (e.g., 12). This is the target month/season/annual of the event, for which the probability distributions will be calculated. If ```target_mon``` = 13 / 14 / 15 / 16, the calculations are made for seasonal mean temperatures in winter (DJF) / spring (MAM) / summer (JJA) / autumn (SON), respectively. DJF includes the December of the previous year. For calculation for the annual mean temperature, use ```target_mon``` = 17.
+Register at [frost.met.no](https://frost.met.no/howto.html) to get a client ID for accessing Norwegian weather station data.
 
-```y_target```
+Create a `.env` file in the repo root:
 
-Target year (e.g., 2022). Target year of the calculation. For September 2023, ```y_target```=2023.
+```
+FROST_CLIENT_ID=your_client_id_here
+```
 
-```y_climate```
+### 3. Find a weather station
 
-Future climate year. Typically, 2050 is used. 
+```bash
+python find_station.py Oslo
+```
 
-```y_preind```
+This will list stations matching your search. Note the station ID (e.g., `SN18700` for Oslo Blindern).
 
-Year which approximates the preindustrial climate. ```y_preind``` = 1900 is typically used.
+### 4. Check data availability
 
-```pwarm```
+```bash
+python check_station_data.py SN18700 17
+```
 
-Probability of warmer (True) or colder (False) temperatures? Depending on this parameter, either the probability of higher (```pwarm```=True) or lower (```pwarm```=False) temperatures than the observed one is given in the distribution plots.
+This checks how many years of data are available for annual mean (17) at the station. The method works best with 50+ years of data.
 
-```ssp```
+### 5. Configure and run
 
-Emission scenario for future climate (```ssp```= "ssp119", "ssp126", "ssp245", "ssp370", and "ssp585" are available).
+Edit `config.yaml` to set your station and analysis parameters, then run:
 
-In addition to these parameters, the first and last years of observations used in calculation of probability distributions, the number of bootstrapping samples, and the path to input data can be defined in the beginning of the script.
+```bash
+python distribution_generator_with_config.py config.yaml
+```
+
+## Configuration
+
+Key settings in `config.yaml`:
+
+| Parameter | Description |
+|-----------|-------------|
+| `station.id` | Frost station ID (e.g., "SN18700") |
+| `analysis.target_mon` | 1-12 = month, 13-16 = season, 17 = annual |
+| `analysis.y_target` | Year to attribute (e.g., 2025) |
+| `analysis.ssp` | Future scenario (ssp119, ssp126, ssp245, ssp370, ssp585) |
+| `general_settings.n_bts` | Bootstrap iterations (10 for testing, 1000 for publication) |
 
 ## Output
 
-The program outputs the annual probabilities for ```y_preind```, ```y_target``` and ```y_climate```, probability ratio and change in intensity. For September 2023 in Helsinki Kaisaniemi, the output looks like this:
+The script produces:
+- **Probability estimates** for pre-industrial (1900), present, and future (2050) climates
+- **Probability ratio**: How many times more likely the event is today vs 1900
+- **Intensity change**: How much warmer (in °C) compared to pre-industrial
+- **Plots**: Time series, probability distributions, model statistics
 
+Example output:
+```
 Annual probabilities:
+1900: 0.0 % (0.0 - 0.02 %)
+2025: 8.15 % (2.50 - 28.23 %)
+2050: 56.29 % (16.69 - 93.75 %)
 
-1900: 0.19 % 0.01 0.58 %\
-2023: 1.77 % 0.38 3.71 %\
-2050: 5.59 % 1.27 15.02 %
+Probability ratio: 2603.1 (129.4 - 25122.7)
+Change in intensity: 1.9 °C (1.3 - 2.6)
+```
 
-Probability ratio:  9.4 (3.2-124.4)\
-Change in intensity: 1.4°C (0.8-2.0)
+## Repository Structure
 
-In addition, three plots are produced.
+```
+├── distribution_generator_with_config.py  # Main analysis script
+├── subroutines.py                         # Core functions
+├── config.yaml                            # Configuration template
+├── find_station.py                        # Station search helper
+├── check_station_data.py                  # Data availability checker
+├── input_data/                            # Global temperature data
+├── model_mean/                            # CMIP6 multi-model mean coefficients
+├── single_models/                         # CMIP6 single model coefficients
+└── requirements.txt                       # Python dependencies
+```
 
-![timeser_plot](https://github.com/fmidev/cmip6-attribution/assets/22466785/b7e6958a-b8d0-4d2f-89b0-9d2b33a81d81)
-Fig. 1. Time series of observed mean temperatures. Here, September from Helsinki Kaisaniemi in 1901-2023 is used. Black line shows the actual observations, and blue dots show the pseudo-observations representing today’s (2023) climate. Red error bars in pseudo-observations indicate 5th and 95h percentiles of the model ensemble. Blue dashed line marks the 2023 monthly mean temperature, 15.8°C.
+## Acknowledgments
 
-![dist_plot](https://github.com/fmidev/cmip6-attribution/assets/22466785/dfbf7382-eeda-47d7-9ad7-32384ccc2e81)
-Fig. 2. a The frequency distribution of pseudo-observations representing September monthly mean temperatures in today’s (2023) climate in Helsinki (blue bars), and SGS probability distribution of September pseudo-observations (blue line). In the upper left corner of the figure, the values of the four moments are annotated: mean (μ), variance (σ²), skewness (γ) and kurtosis (κ). b SGS distributions of pseudo-observations for climates in 1900 (green line), 2023 (blue line) and 2050 (red line). Black vertical line marks the observed mean temperature in 2023.
+- Original method and code by Mika Rantanen ([fmidev/cmip6-attribution](https://github.com/fmidev/cmip6-attribution))
+- Norwegian adaptations by Amalie Skålevåg ([skalevag/cmip6-attribution](https://github.com/skalevag/cmip6-attribution))
+- Weather data from [MET Norway Frost API](https://frost.met.no)
 
-![model_stats](https://github.com/fmidev/cmip6-attribution/assets/22466785/9fcf31bd-1577-461e-961f-ffb52d37a90d)
-Fig. 3. Model-simulated probability ratios and changes in intensity for September 2023 in Helsinki Kaisaniemi. In each model, only one realization is used. Thus, the uncertainty in PR values is entirely due to internal variability, i.e. it comes from the bootstrapping. The boxes show the first and third quartiles, and whiskers extend to the 5–95th percentiles of the realizations. MMM at the bottom row refers to the multi-model mean estimate.
+## License
 
-## More information
-
-More information can be asked from\
-Mika Rantanen\
-Researcher, Weather and Climate Change Impact Research\
-mika.rantanen@fmi.fi
- 
+See upstream repositories for license information.
